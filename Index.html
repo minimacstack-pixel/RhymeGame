@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#0f1226"/>
+<title>Rhyme Survival - iPhone Swipe Pop</title>
+<style>
+  :root {
+    --bg: #0f1226;
+    --panel: rgba(20, 24, 52, .88);
+    --accent: #7cf7ff;
+    --good: #42ff9e;
+    --bad: #ff4f7b;
+    --warning: #ffd166;
+    --premiumGold: #ffd166;
+    --premiumGreen: #42ff9e;
+    --blast: #ff9f1c;
+    --text: #f4f7ff;
+    --muted: #aab3d8;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100svh;
+    overflow: hidden;
+    font-family: Arial, Helvetica, sans-serif;
+    background:
+      radial-gradient(circle at top left, #26306c 0%, transparent 35%),
+      radial-gradient(circle at bottom right, #2b143e 0%, transparent 35%),
+      var(--bg);
+    color: var(--text);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+
+  #game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  #hud {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    z-index: 50;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .hud-card {
+    background: var(--panel);
+    border: 1px solid rgba(124, 247, 255, 0.25);
+    border-radius: 16px;
+    padding: 10px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    backdrop-filter: blur(8px);
+  }
+
+  #targetBox {
+    min-width: 300px;
+    flex: 1;
+  }
+
+  .label {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  #target {
+    display: inline-block;
+    font-size: 38px;
+    font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+    transition: transform .25s ease, color .25s ease, text-shadow .25s ease;
+  }
+
+  #target.changed {
+    color: var(--warning);
+    transform: scale(1.22);
+    text-shadow: 0 0 18px rgba(255, 209, 102, .9);
+  }
+
+  #stats {
+    display: flex;
+    gap: 10px;
+  }
+
+  #stats .hud-card {
+    min-width: 102px;
+    text-align: center;
+  }
+
+  #pauseBtn {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    pointer-events: auto;
+    font-size: 14px;
+    line-height: 1;
+    box-shadow: 0 10px 22px rgba(124,247,255,.22);
+  }
+
+  .value {
+    font-size: 24px;
+    font-weight: 900;
+  }
+
+  #timeBarOuter {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 82px);
+    z-index: 50;
+    height: 14px;
+    background: rgba(255,255,255,.12);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.12);
+  }
+
+  #timeBar {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--bad), var(--warning), var(--good));
+    border-radius: 999px;
+    transition: width .08s linear;
+  }
+
+  #overflowBarOuter {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 101px);
+    z-index: 50;
+    height: 7px;
+    background: rgba(255,255,255,.08);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.10);
+  }
+
+  #overflowBar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--premiumGold), var(--premiumGreen), var(--accent));
+    border-radius: 999px;
+    transition: width .12s ease;
+    box-shadow: 0 0 14px rgba(255,209,102,.38);
+  }
+
+  #dangerLine {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(34px + env(safe-area-inset-bottom));
+    height: 3px;
+    background: rgba(255,79,123,.72);
+    box-shadow: 0 0 18px rgba(255,79,123,.8);
+    z-index: 3;
+  }
+
+  #dangerLabel {
+    position: fixed;
+    right: 15px;
+    bottom: calc(42px + env(safe-area-inset-bottom));
+    z-index: 4;
+    color: rgba(255,255,255,.7);
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .word {
+    position: absolute;
+    padding: 10px 16px;
+    background: rgba(255,255,255,.10);
+    color: white;
+    border: 1px solid rgba(255,255,255,.20);
+    border-radius: 999px;
+    font-size: 21px;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 10px 22px rgba(0,0,0,.25);
+    transition: transform .12s ease, background .12s ease, border .12s ease, opacity .14s ease;
+    z-index: 8;
+    white-space: nowrap;
+  }
+
+  .word:hover {
+    transform: scale(1.08);
+    background: rgba(124,247,255,.18);
+    border-color: rgba(124,247,255,.55);
+  }
+
+  #game.paused .word {
+    animation-play-state: paused;
+  }
+
+  .word.goodHit {
+    background: rgba(66,255,158,.25);
+    border-color: var(--good);
+  }
+
+  .word.popping {
+    animation: wordPop .24s cubic-bezier(.2, 1.35, .45, 1) forwards;
+  }
+
+  .word.popping::after {
+    content: "";
+    position: absolute;
+    inset: -13px;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,.84);
+    box-shadow:
+      inset 0 0 16px rgba(124,247,255,.45),
+      0 0 18px rgba(66,255,158,.42);
+    animation: popRing .28s ease-out forwards;
+    pointer-events: none;
+  }
+
+  @keyframes wordPop {
+    0% { transform: scale(1); opacity: 1; filter: saturate(1); }
+    34% { transform: scale(1.18); opacity: 1; filter: saturate(1.45) brightness(1.18); }
+    62% { transform: scale(.72); opacity: .78; filter: saturate(1.3) brightness(1.25); }
+    100% { transform: scale(.08); opacity: 0; filter: saturate(.4) brightness(1.7); }
+  }
+
+  @keyframes popRing {
+    0% { transform: scale(.7); opacity: .95; }
+    100% { transform: scale(2.2); opacity: 0; }
+  }
+
+  .pop-particle {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    left: 0;
+    top: 0;
+    z-index: 75;
+    border-radius: 999px 999px 999px 3px;
+    background: rgba(124,247,255,.92);
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    animation: particlePop .42s ease-out forwards;
+  }
+
+  @keyframes particlePop {
+    0% {
+      opacity: .95;
+      transform: translate(-50%, -50%) rotate(var(--spin, 0deg)) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform:
+        translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+        rotate(calc(var(--spin, 0deg) + 160deg))
+        scale(.22);
+    }
+  }
+
+  .word.badHit {
+    background: rgba(255,79,123,.25);
+    border-color: var(--bad);
+  }
+
+  .word.missedRhyme {
+    background: rgba(255,79,123,.33);
+    border-color: var(--bad);
+  }
+
+  .word.premium {
+    color: #11151f;
+    background: linear-gradient(135deg, rgba(255,209,102,.96), rgba(66,255,158,.92));
+    border-color: rgba(255,255,255,.64);
+    box-shadow:
+      0 12px 24px rgba(0,0,0,.28),
+      0 0 18px rgba(255,209,102,.38);
+  }
+
+  .word.blast {
+    color: #171122;
+    background:
+      radial-gradient(circle at 35% 30%, #fff5b8 0 13%, transparent 14%),
+      linear-gradient(135deg, #ffdf6e, #ff7a59 58%, #b67cff);
+    border: 2px solid rgba(255,255,255,.78);
+    box-shadow:
+      0 14px 28px rgba(0,0,0,.32),
+      0 0 0 5px rgba(255,159,28,.18),
+      0 0 28px rgba(255,159,28,.58);
+    animation: blastPulse 1.05s ease-in-out infinite;
+  }
+
+  .word.bigWord {
+    font-size: 25px;
+    padding: 14px 20px;
+  }
+
+  .blast-ring {
+    position: fixed;
+    width: 34px;
+    height: 34px;
+    left: 0;
+    top: 0;
+    z-index: 70;
+    border: 4px solid rgba(255,209,102,.86);
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    animation: blastRing .34s ease-out forwards;
+  }
+
+  @keyframes blastPulse {
+    0%, 100% { transform: scale(1) rotate(-1deg); }
+    50% { transform: scale(1.08) rotate(1deg); }
+  }
+
+  @keyframes blastRing {
+    0% { transform: translate(-50%, -50%) scale(.4); opacity: .95; }
+    100% { transform: translate(-50%, -50%) scale(7.6); opacity: 0; }
+  }
+
+  #startScreen, #gameOverScreen, #pauseScreen {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    z-index: 100;
+    background: rgba(8, 10, 24, .78);
+    backdrop-filter: blur(7px);
+  }
+
+  .modal {
+    width: min(620px, calc(100vw - 30px));
+    background: rgba(24, 28, 58, .96);
+    border: 1px solid rgba(124,247,255,.25);
+    border-radius: 26px;
+    padding: 30px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,.35);
+  }
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: 48px;
+    letter-spacing: -1px;
+  }
+
+  p {
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.45;
+  }
+
+  button {
+    margin-top: 14px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    background: linear-gradient(135deg, #7cf7ff, #b67cff);
+    color: #0d1023;
+    border: none;
+    border-radius: 999px;
+    font-size: 20px;
+    font-weight: 900;
+    padding: 13px 26px;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 12px 24px rgba(124,247,255,.22);
+  }
+
+  button:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .menu-actions {
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+    margin-top: 12px;
+  }
+
+  .menu-actions button {
+    width: min(280px, 100%);
+    margin-top: 0;
+  }
+
+  button.secondary {
+    background: rgba(255,255,255,.12);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: none;
+  }
+
+  #floatText {
+    position: fixed;
+    z-index: 120;
+    pointer-events: none;
+    font-size: 28px;
+    font-weight: 900;
+    opacity: 0;
+    transition: transform .45s ease, opacity .45s ease;
+    text-shadow: 0 3px 10px rgba(0,0,0,.35);
+  }
+
+  #targetAlert {
+    position: fixed;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%) scale(.75);
+    z-index: 80;
+    background: rgba(255, 209, 102, .96);
+    color: #171122;
+    font-size: clamp(34px, 6vw, 72px);
+    font-weight: 1000;
+    padding: 20px 34px;
+    border-radius: 28px;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 20px 48px rgba(0,0,0,.42);
+    transition: opacity .22s ease, transform .22s ease;
+    text-align: center;
+    line-height: 1.05;
+  }
+
+  #targetAlert.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 700px) {
+    #hud { align-items: flex-start; }
+    #targetBox { min-width: 150px; }
+    #target { font-size: 30px; }
+    #stats { flex-direction: column; gap: 7px; }
+    #stats .hud-card { min-width: 80px; padding: 8px 10px; }
+    .value { font-size: 20px; }
+    #pauseBtn { width: 44px; min-width: 44px; height: 44px; font-size: 13px; }
+    .word { font-size: 19px; }
+    h1 { font-size: 38px; }
+  }
+
+
+  @media (max-width: 520px) {
+    #hud {
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      gap: 6px;
+    }
+
+    .hud-card {
+      border-radius: 13px;
+      padding: 7px 9px;
+    }
+
+    #targetBox {
+      min-width: 0;
+      max-width: 52vw;
+    }
+
+    .label {
+      font-size: 9px;
+      margin-bottom: 3px;
+    }
+
+    #target {
+      font-size: 25px;
+    }
+
+    #stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    #stats .hud-card {
+      min-width: 58px;
+      padding: 6px 7px;
+    }
+
+    .value {
+      font-size: 16px;
+    }
+
+    #pauseBtn {
+      width: 38px;
+      min-width: 38px;
+      height: 38px;
+      font-size: 11px;
+    }
+
+    #timeBarOuter {
+      top: calc(max(8px, env(safe-area-inset-top)) + 75px);
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      height: 10px;
+    }
+
+    #overflowBarOuter {
+      top: calc(max(8px, env(safe-area-inset-top)) + 90px);
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      height: 6px;
+    }
+
+    .word {
+      font-size: 17px;
+      padding: 12px 17px;
+      min-height: 44px;
+    }
+
+    .word.bigWord {
+      font-size: 20px;
+      padding: 13px 18px;
+    }
+
+    .modal {
+      width: min(430px, calc(100vw - 22px));
+      padding: 22px 18px;
+      border-radius: 22px;
+    }
+
+    h1 {
+      font-size: 34px;
+    }
+
+    p {
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      max-width: 280px;
+      min-height: 50px;
+      font-size: 19px;
+    }
+
+    #targetAlert {
+      width: min(88vw, 380px);
+      padding: 18px 22px;
+      border-radius: 22px;
+    }
+  }
+
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="hud">
+    <div id="targetBox" class="hud-card">
+      <div class="label">Click falling words that rhyme with</div>
+      <div id="target">cat</div>
+    </div>
+
+    <div id="stats">
+      <div class="hud-card">
+        <div class="label">Score</div>
+        <div id="score" class="value">0</div>
+      </div>
+      <div class="hud-card">
+        <div class="label">Time</div>
+        <div id="time" class="value">30.0</div>
+      </div>
+      <div class="hud-card">
+        <div class="label">Level</div>
+        <div id="level" class="value">1</div>
+      </div>
+      <div class="hud-card">
+        <div class="label">Best</div>
+        <div id="best" class="value">0</div>
+      </div>
+      <button id="pauseBtn" class="hidden" aria-label="Pause game">Pause</button>
+    </div>
+  </div>
+
+  <div id="timeBarOuter"><div id="timeBar"></div></div>
+  <div id="overflowBarOuter"><div id="overflowBar"></div></div>
+  <div id="dangerLine"></div>
+  <div id="dangerLabel">miss line</div>
+  <div id="floatText"></div>
+  <div id="targetAlert">RHYMES WITH</div>
+
+  <div id="startScreen">
+    <div class="modal">
+      <h1>Rhyme Survival</h1>
+      <p>
+        Words fall from the top. Swipe or click the words that rhyme with the target before they hit the miss line.
+        Premium fashion and luxury words pay more. Blast bubbles clear nearby words.
+        Stay loose, catch the pocket, and keep the freestyle moving.
+      </p>
+      <button id="startBtn">Start Game</button>
+    </div>
+  </div>
+
+  <div id="gameOverScreen" class="hidden">
+    <div class="modal">
+      <h1>Game Over</h1>
+      <p id="finalText">Score: 0</p>
+      <button id="restartBtn">Play Again</button>
+    </div>
+  </div>
+
+  <div id="pauseScreen" class="hidden">
+    <div class="modal">
+      <h1>Paused</h1>
+      <p>Take a breath, keep the pocket in your head, then jump back in.</p>
+      <div class="menu-actions">
+        <button id="resumeBtn">Resume</button>
+        <button id="pauseRestartBtn" class="secondary">Restart</button>
+        <button id="quitBtn" class="secondary">Quit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+function isTouchDevice() {
+  return window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+}
+
+function setRealViewportHeight() {
+  document.documentElement.style.setProperty("--vh", (window.innerHeight * 0.01) + "px");
+}
+
+setRealViewportHeight();
+window.addEventListener("resize", setRealViewportHeight);
+window.addEventListener("orientationchange", () => setTimeout(setRealViewportHeight, 250));
+
+// Stop iPhone Safari double-tap zoom without blocking normal gameplay taps.
+let lastTouchEnd = 0;
+document.addEventListener("touchend", function(e) {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+
+document.addEventListener("gesturestart", function(e) {
+  e.preventDefault();
+});
+
+const rhymeGroups = [
+  ["cat", "bat", "hat", "mat", "rat", "flat", "chat", "that", "brat", "splat"],
+  ["dog", "fog", "log", "hog", "frog", "jog", "clog", "smog", "bog"],
+  ["cake", "bake", "lake", "make", "take", "shake", "break", "snake", "fake", "steak"],
+  ["light", "night", "fight", "bright", "flight", "sight", "right", "tight", "might", "white"],
+  ["blue", "true", "new", "flew", "crew", "shoe", "glue", "grew", "through", "you"],
+  ["game", "flame", "name", "same", "frame", "claim", "aim", "shame", "blame"],
+  ["stone", "phone", "bone", "zone", "tone", "alone", "known", "shown", "throne"],
+  ["king", "ring", "sing", "wing", "spring", "thing", "bring", "sting", "swing"],
+  ["sound", "round", "found", "ground", "pound", "crowned", "bound", "wound", "mound"],
+  ["fast", "blast", "cast", "last", "past", "vast", "classed", "passed"],
+  ["dream", "beam", "team", "stream", "cream", "gleam", "scream", "theme"],
+  ["fire", "wire", "tire", "higher", "choir", "desire", "liar", "dryer"],
+  ["cold", "gold", "bold", "fold", "told", "hold", "sold", "rolled", "old"],
+  ["star", "car", "bar", "far", "jar", "guitar", "scar", "spar"],
+  ["green", "scene", "clean", "mean", "queen", "machine", "bean", "screen"],
+  ["rain", "train", "brain", "chain", "plain", "grain", "pain", "plane"],
+  ["sky", "fly", "try", "cry", "high", "why", "guy", "buy"],
+  ["moon", "soon", "tune", "spoon", "June", "balloon", "cartoon"],
+  ["ball", "call", "fall", "tall", "wall", "small", "stall", "crawl"],
+  ["red", "bed", "head", "said", "bread", "thread", "spread", "fed"],
+  ["time", "rhyme", "climb", "lime", "prime", "slime", "crime", "chime"],
+  ["beat", "feet", "street", "heat", "sweet", "meet", "seat", "treat"],
+  ["flow", "go", "show", "slow", "glow", "throw", "know", "snow"],
+  ["mind", "kind", "find", "blind", "grind", "signed", "lined", "wind"],
+  ["day", "play", "say", "way", "stay", "gray", "clay", "spray"],
+  ["rock", "clock", "block", "shock", "stock", "lock", "knock", "sock"],
+  ["more", "store", "door", "floor", "score", "core", "shore", "roar"],
+  ["sun", "run", "fun", "one", "done", "none", "ton", "gun"],
+  ["cash", "flash", "dash", "crash", "stash", "splash", "brash", "clash", "mash"],
+  ["drip", "ship", "flip", "grip", "clip", "slip", "tip", "whip", "trip", "zip"],
+  ["ice", "price", "nice", "slice", "twice", "spice", "dice", "vice", "precise"],
+  ["chain", "rain", "train", "brain", "stain", "gain", "main", "lane", "champagne"],
+  ["style", "mile", "smile", "file", "while", "wild", "dial", "trial", "profile"],
+  ["brand", "band", "stand", "grand", "hand", "sand", "planned", "command", "demand"],
+  ["crown", "town", "down", "brown", "clown", "gown", "renown", "uptown", "shutdown"],
+  ["silk", "milk", "ilk", "built", "guilt", "quilt", "tilt", "hilt"],
+  ["velvet", "shelve it", "held it", "felt it", "melted", "belted", "dealt it"],
+  ["vogue", "rogue", "brogue", "prologue", "catalog", "dialog", "monologue"],
+  ["gucci", "sushi", "loosey", "juicy", "movie", "truly", "smoothly"],
+  ["prada", "nada", "hotter", "proper", "opera", "mama", "drama"],
+  ["fendi", "trendy", "friendly", "plenty", "empty", "twenty", "bendy"],
+  ["dior", "more", "store", "floor", "shore", "score", "before", "encore"],
+  ["chanel", "lapel", "hotel", "excel", "rebel", "compel", "carousel"],
+  ["louis", "chewy", "newly", "duty", "beauty", "groovy", "ruby"],
+  ["bottle", "model", "throttle", "waddle", "novel", "goggle", "toggle"],
+  ["tempo", "demo", "memo", "crescendo", "Nintendo", "window", "limbo"],
+  ["cypher", "lifer", "writer", "fighter", "lighter", "tighter", "brighter"],
+  ["verse", "curse", "purse", "worse", "first", "burst", "rehearse", "diverse"],
+  ["flow-state", "soulmate", "pro-rate", "low-rate", "no-hate", "showcase", "gold-plate"],
+  ["prime-time", "rhyme-line", "sideline", "skyline", "high-sign", "fine-wine", "shine-bright"],
+  ["tonka-truck", "run-it-up", "double-cup", "level-up", "press-your-luck", "stuck", "buck"],
+  ["fast-lane", "champagne", "last-name", "cash-game", "glass-frame", "bassline", "mainstage"],
+  ["gold-chain", "cold-rain", "soul-train", "old-flame", "no-pain", "whole-game", "low-aim"]
+];
+
+const allWords = [...new Set(rhymeGroups.flat())];
+const TARGET_CHANGE_COOLDOWN = 8500;
+const premiumWords = new Set([
+  "cash", "stash", "drip", "whip", "ice", "price", "chain", "champagne", "style",
+  "brand", "grand", "crown", "gown", "silk", "velvet", "vogue", "gucci", "prada",
+  "fendi", "dior", "chanel", "louis", "model", "gold-plate", "fine-wine",
+  "tonka-truck", "double-cup", "fast-lane", "cash-game", "mainstage", "gold-chain"
+]);
+const phraseWords = new Set(allWords.filter(word => word.includes("-") || word.includes(" ")));
+
+const game = document.getElementById("game");
+const targetEl = document.getElementById("target");
+const scoreEl = document.getElementById("score");
+const timeEl = document.getElementById("time");
+const levelEl = document.getElementById("level");
+const bestEl = document.getElementById("best");
+const timeBar = document.getElementById("timeBar");
+const overflowBar = document.getElementById("overflowBar");
+const floatText = document.getElementById("floatText");
+const targetAlert = document.getElementById("targetAlert");
+const startScreen = document.getElementById("startScreen");
+const gameOverScreen = document.getElementById("gameOverScreen");
+const pauseScreen = document.getElementById("pauseScreen");
+const finalText = document.getElementById("finalText");
+const startBtn = document.getElementById("startBtn");
+const restartBtn = document.getElementById("restartBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const resumeBtn = document.getElementById("resumeBtn");
+const pauseRestartBtn = document.getElementById("pauseRestartBtn");
+const quitBtn = document.getElementById("quitBtn");
+
+let score = 0;
+let timeLeft = 30;
+let baseTime = 30;
+let maxTime = 60;
+let currentGroup = [];
+let targetWord = "";
+let running = false;
+let paused = false;
+let best = Number(localStorage.getItem("rhymeSurvivalBestFalling") || 0);
+
+let animationFrame = null;
+let spawnTimer = null;
+let gameTimer = null;
+let difficultyTimer = null;
+let targetTimer = null;
+
+let activeWords = [];
+let level = 1;
+let spawnRate = 950;
+let fallSpeed = 70;
+let rhymeChance = 0.58;
+let maxActiveWords = 11;
+let lastFrameTime = 0;
+let correctCount = 0;
+let lastRhymeSpawnTime = 0;
+let lastTargetChangeTime = 0;
+let forcedRhymeTimer = null;
+let lastBlastSpawnTime = 0;
+let swipeActive = false;
+let lastSwipePoint = null;
+let swipePointerId = null;
+
+bestEl.textContent = best;
+
+function rand(min, max) {
+  return Math.random() * (max - min) + min;
+}
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function updateTimeDisplay() {
+  const baseFill = Math.min(timeLeft, baseTime) / baseTime;
+  const overflowFill = Math.max(0, timeLeft - baseTime) / (maxTime - baseTime);
+
+  timeEl.textContent = timeLeft.toFixed(1);
+  timeBar.style.width = Math.max(0, Math.min(1, baseFill)) * 100 + "%";
+  overflowBar.style.width = Math.max(0, Math.min(1, overflowFill)) * 100 + "%";
+}
+
+function findGroupsForWord(word, allowLateWords = level >= 9) {
+  return rhymeGroups
+    .map(group => getCandidateWords(group, allowLateWords))
+    .filter(group => group.includes(word) && group.length >= 3);
+}
+
+function pickTargetFromActiveWords() {
+  const activeCandidates = activeWords
+    .filter(obj => obj.type !== "blast" && !obj.clicked)
+    .map(obj => ({
+      word: obj.word,
+      groups: findGroupsForWord(obj.word, level >= 9)
+    }))
+    .filter(candidate => candidate.groups.length > 0);
+
+  if (!activeCandidates.length) return null;
+
+  const candidate = pick(activeCandidates);
+  const group = pick(candidate.groups);
+  const possibleTargets = group.filter(word => word !== candidate.word);
+
+  return {
+    group,
+    target: pick(possibleTargets)
+  };
+}
+
+function refreshActiveWordRhymes() {
+  activeWords.forEach(obj => {
+    if (obj.type === "blast") return;
+    obj.isGood = isRhyme(obj.word);
+  });
+}
+
+function newTarget(showAlert = true, ignoreCooldown = false) {
+  const now = Date.now();
+  if (!ignoreCooldown && running && now - lastTargetChangeTime < TARGET_CHANGE_COOLDOWN) {
+    return false;
+  }
+
+  const availableGroups = rhymeGroups
+    .map(group => getCandidateWords(group, level >= 9))
+    .filter(group => group.length >= 3);
+
+  const activeTarget = running && Math.random() < 0.42
+    ? pickTargetFromActiveWords()
+    : null;
+
+  currentGroup = activeTarget ? activeTarget.group : pick(availableGroups);
+  targetWord = activeTarget ? activeTarget.target : pick(currentGroup);
+  lastTargetChangeTime = now;
+  targetEl.textContent = targetWord;
+  refreshActiveWordRhymes();
+
+  targetEl.classList.remove("changed");
+  void targetEl.offsetWidth;
+  targetEl.classList.add("changed");
+  setTimeout(() => targetEl.classList.remove("changed"), 850);
+
+  if (showAlert) {
+    targetAlert.innerHTML = "<div style=\"font-size:22px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;margin-bottom:6px;\">Rhymes With</div>" + targetWord.toUpperCase();
+    targetAlert.classList.add("show");
+    setTimeout(() => targetAlert.classList.remove("show"), 1200);
+  }
+
+  lastRhymeSpawnTime = Date.now();
+  if (running) {
+    setTimeout(() => spawnWord(true), 150);
+    setTimeout(() => ensureRhymesAvailable(), 500);
+  }
+
+  return true;
+}
+
+function isRhyme(word) {
+  return currentGroup.includes(word) && word !== targetWord;
+}
+
+function isPremiumWord(word) {
+  return premiumWords.has(word);
+}
+
+function isPhraseWord(word) {
+  return phraseWords.has(word);
+}
+
+function isLateWord(word) {
+  return isPhraseWord(word) || word.length >= 8;
+}
+
+function getCandidateWords(words, allowLateWords = level >= 9) {
+  const filtered = words.filter(word => allowLateWords || !isLateWord(word));
+  return filtered.length ? filtered : words;
+}
+
+function eventPoint(e, obj) {
+  const t = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e);
+  return { x: t.clientX || obj.x, y: t.clientY || obj.y };
+}
+
+function showFloat(text, x, y, good=true) {
+  floatText.textContent = text;
+  floatText.style.left = x + "px";
+  floatText.style.top = y + "px";
+  floatText.style.color = good ? "var(--good)" : "var(--bad)";
+  floatText.style.opacity = "1";
+  floatText.style.transform = "translate(-50%, -25px) scale(1)";
+  setTimeout(() => {
+    floatText.style.opacity = "0";
+    floatText.style.transform = "translate(-50%, -70px) scale(.85)";
+  }, 30);
+}
+
+function removeWord(obj, animate = true, pop = false) {
+  activeWords = activeWords.filter(w => w !== obj);
+  if (!obj.el || !obj.el.parentNode) return;
+
+  obj.el.style.pointerEvents = "none";
+
+  if (pop) {
+    createPopParticles(obj);
+    obj.el.classList.add("popping");
+    setTimeout(() => obj.el.remove(), 240);
+    return;
+  }
+
+  if (animate) {
+    obj.el.style.opacity = "0";
+    obj.el.style.transform = "scale(.65)";
+    setTimeout(() => obj.el.remove(), 140);
+  } else {
+    obj.el.remove();
+  }
+}
+
+function createPopParticles(obj) {
+  const center = wordCenter(obj);
+  const colors = obj.type === "blast"
+    ? ["#ffdf6e", "#ff7a59", "#b67cff", "#ffffff"]
+    : isPremiumWord(obj.word)
+      ? ["#ffd166", "#42ff9e", "#ffffff", "#7cf7ff"]
+      : ["#7cf7ff", "#42ff9e", "#ffffff", "#b67cff"];
+  const count = obj.type === "blast" ? 18 : 11;
+
+  for (let i = 0; i < count; i++) {
+    const particle = document.createElement("span");
+    const angle = (Math.PI * 2 * i / count) + rand(-0.28, 0.28);
+    const distance = rand(34, obj.type === "blast" ? 105 : 74);
+
+    particle.className = "pop-particle";
+    particle.style.left = center.x + "px";
+    particle.style.top = center.y + "px";
+    particle.style.background = colors[i % colors.length];
+    particle.style.width = rand(5, obj.type === "blast" ? 12 : 9) + "px";
+    particle.style.height = rand(5, obj.type === "blast" ? 12 : 9) + "px";
+    particle.style.setProperty("--dx", Math.cos(angle) * distance + "px");
+    particle.style.setProperty("--dy", Math.sin(angle) * distance + "px");
+    particle.style.setProperty("--spin", rand(-130, 130) + "deg");
+
+    document.body.appendChild(particle);
+    setTimeout(() => particle.remove(), 460);
+  }
+}
+
+function showBlastRing(x, y) {
+  const ring = document.createElement("div");
+  ring.className = "blast-ring";
+  ring.style.left = x + "px";
+  ring.style.top = y + "px";
+  document.body.appendChild(ring);
+  setTimeout(() => ring.remove(), 380);
+}
+
+function wordCenter(obj) {
+  const width = obj.width || (obj.el ? obj.el.offsetWidth : 100);
+  const height = obj.height || (obj.el ? obj.el.offsetHeight : 44);
+  return {
+    x: obj.x + width / 2,
+    y: obj.y + height / 2
+  };
+}
+
+function triggerBlast(obj, x, y) {
+  if (!running || !obj || obj.clicked) return;
+  obj.clicked = true;
+
+  const center = wordCenter(obj);
+  const blastX = x || center.x;
+  const blastY = y || center.y;
+  const radius = level >= 9 ? 185 : 150;
+  let cleared = 0;
+  let rhymeClears = 0;
+
+  showBlastRing(blastX, blastY);
+
+  [...activeWords].forEach(candidate => {
+    if (candidate === obj || candidate.clicked) return;
+    const other = wordCenter(candidate);
+    const distance = Math.hypot(other.x - center.x, other.y - center.y);
+    if (distance <= radius) {
+      candidate.clicked = true;
+      if (isRhyme(candidate.word)) rhymeClears += 1;
+      cleared += 1;
+      candidate.el.classList.add(isRhyme(candidate.word) ? "goodHit" : "badHit");
+      removeWord(candidate, true, isRhyme(candidate.word));
+    }
+  });
+
+  const bonus = 150 + cleared * 35 + rhymeClears * 65;
+  score += bonus;
+  timeLeft = Math.min(timeLeft + Math.min(5.5, 1.5 + rhymeClears * 1.1), maxTime);
+  scoreEl.textContent = score;
+  updateTimeDisplay();
+  showFloat(`BOOM +${bonus}`, blastX, blastY, true);
+  removeWord(obj, true, true);
+}
+
+function getMinimumActiveRhymes() {
+  if (level >= 8) return 4;
+  if (level >= 5) return 3;
+  if (level >= 3) return 2;
+  return 1;
+}
+
+function countActiveRhymes() {
+  return activeWords.filter(obj => isRhyme(obj.word)).length;
+}
+
+function rectsOverlap(a, b, buffer = 8) {
+  return (
+    a.x < b.x + b.width + buffer &&
+    a.x + a.width > b.x - buffer &&
+    a.y < b.y + b.height + buffer &&
+    a.y + a.height > b.y - buffer
+  );
+}
+
+function getWordSize(el, word) {
+  // Measure the real bubble size before placing it. This is much more reliable
+  // than guessing based only on the number of letters.
+  el.style.visibility = "hidden";
+  el.style.left = "-9999px";
+  el.style.top = "-9999px";
+  game.appendChild(el);
+
+  const width = Math.ceil(el.offsetWidth || Math.max(90, word.length * 18));
+  const height = Math.ceil(el.offsetHeight || 44);
+
+  el.remove();
+  el.style.visibility = "";
+  return { width, height };
+}
+
+function findOpenPosition(width, height) {
+  const minX = 10;
+  const maxX = Math.max(minX, window.innerWidth - width - 10);
+  const minY = -130;
+  const maxY = -height - 8;
+
+  // Try hard to find a spawn spot where the new bubble does not overlap
+  // anything currently on screen or near the top.
+  for (let attempt = 0; attempt < 90; attempt++) {
+    const candidate = {
+      x: rand(minX, maxX),
+      y: rand(minY, maxY),
+      width,
+      height
+    };
+
+    const blocked = activeWords.some(obj => rectsOverlap(candidate, {
+      x: obj.x,
+      y: obj.y,
+      width: obj.width || (obj.el ? obj.el.offsetWidth : 100),
+      height: obj.height || (obj.el ? obj.el.offsetHeight : 44)
+    }, 14));
+
+    if (!blocked) return candidate;
+  }
+
+  // If the screen is too packed, do not spawn a new word instead of allowing overlap.
+  return null;
+}
+
+function clampWordToScreen(obj) {
+  const maxX = Math.max(10, window.innerWidth - (obj.width || obj.el.offsetWidth) - 10);
+  obj.x = Math.min(Math.max(10, obj.x), maxX);
+}
+
+function resolveWordOverlaps() {
+  if (activeWords.length < 2) return;
+
+  // Multiple passes because moving one bubble can affect the next pair.
+  for (let pass = 0; pass < 10; pass++) {
+    let changed = false;
+
+    for (let i = 0; i < activeWords.length; i++) {
+      for (let j = i + 1; j < activeWords.length; j++) {
+        const a = activeWords[i];
+        const b = activeWords[j];
+
+        const aw = a.width || a.el.offsetWidth;
+        const ah = a.height || a.el.offsetHeight;
+        const bw = b.width || b.el.offsetWidth;
+        const bh = b.height || b.el.offsetHeight;
+
+        const aRect = { x: a.x, y: a.y, width: aw, height: ah };
+        const bRect = { x: b.x, y: b.y, width: bw, height: bh };
+
+        if (!rectsOverlap(aRect, bRect, 12)) continue;
+
+        const aCenterX = a.x + aw / 2;
+        const bCenterX = b.x + bw / 2;
+        const aCenterY = a.y + ah / 2;
+        const bCenterY = b.y + bh / 2;
+
+        const overlapX = (aw + bw) / 2 + 14 - Math.abs(aCenterX - bCenterX);
+        const overlapY = (ah + bh) / 2 + 14 - Math.abs(aCenterY - bCenterY);
+
+        if (overlapX <= overlapY) {
+          const push = overlapX / 2 + 1;
+          if (aCenterX <= bCenterX) {
+            a.x -= push;
+            b.x += push;
+          } else {
+            a.x += push;
+            b.x -= push;
+          }
+          clampWordToScreen(a);
+          clampWordToScreen(b);
+        } else {
+          const push = overlapY / 2 + 1;
+          if (aCenterY <= bCenterY) {
+            a.y -= push;
+            b.y += push;
+          } else {
+            a.y += push;
+            b.y -= push;
+          }
+        }
+
+        changed = true;
+      }
+    }
+
+    if (!changed) break;
+  }
+
+  activeWords.forEach(obj => {
+    obj.el.style.left = obj.x + "px";
+    obj.el.style.top = obj.y + "px";
+  });
+}
+
+function makeWordElement(word) {
+  const el = document.createElement("div");
+  el.className = "word";
+  el.textContent = word;
+  if (isPremiumWord(word)) el.classList.add("premium");
+  if (isPhraseWord(word) || (level >= 9 && word.length >= 8)) el.classList.add("bigWord");
+  return el;
+}
+
+function applyWordHit(obj, x, y) {
+  if (!running || !obj || obj.clicked) return;
+
+  if (obj.type === "blast") {
+    triggerBlast(obj, x, y);
+    return;
+  }
+
+  obj.clicked = true;
+
+  const good = isRhyme(obj.word);
+  const premium = isPremiumWord(obj.word);
+
+  if (good) {
+    const points = premium ? 175 : 100;
+    const timeBonus = premium ? 5.6 : 4.6;
+    score += points;
+    correctCount += 1;
+    timeLeft = Math.min(timeLeft + timeBonus, maxTime);
+    obj.el.classList.add("goodHit");
+    showFloat(`+${points}  +${timeBonus.toFixed(1)}s`, x || obj.x, y || obj.y, true);
+
+    if (correctCount % 7 === 0) {
+      newTarget(true);
+    }
+  } else {
+    timeLeft = Math.max(0, timeLeft - 3.5);
+    score = Math.max(0, score - 50);
+    obj.el.classList.add("badHit");
+    showFloat("WRONG  -3.5s", x || obj.x, y || obj.y, false);
+  }
+
+  scoreEl.textContent = score;
+  updateTimeDisplay();
+  removeWord(obj, true, good);
+}
+
+function getObjRect(obj, padding = 10) {
+  const width = obj.width || (obj.el ? obj.el.offsetWidth : 100);
+  const height = obj.height || (obj.el ? obj.el.offsetHeight : 44);
+  return {
+    left: obj.x - padding,
+    top: obj.y - padding,
+    right: obj.x + width + padding,
+    bottom: obj.y + height + padding
+  };
+}
+
+function pointInsideRect(point, rect) {
+  return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
+}
+
+function linesIntersect(a, b, c, d) {
+  function ccw(p1, p2, p3) {
+    return (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x);
+  }
+  return ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d);
+}
+
+function segmentHitsRect(a, b, rect) {
+  if (!a || !b) return pointInsideRect(b || a, rect);
+  if (pointInsideRect(a, rect) || pointInsideRect(b, rect)) return true;
+
+  const tl = { x: rect.left, y: rect.top };
+  const tr = { x: rect.right, y: rect.top };
+  const bl = { x: rect.left, y: rect.bottom };
+  const br = { x: rect.right, y: rect.bottom };
+
+  return (
+    linesIntersect(a, b, tl, tr) ||
+    linesIntersect(a, b, tr, br) ||
+    linesIntersect(a, b, br, bl) ||
+    linesIntersect(a, b, bl, tl)
+  );
+}
+
+function checkSwipeHits(x, y) {
+  if (!running) return;
+  const point = { x, y };
+
+  [...activeWords].forEach(obj => {
+    if (!obj || obj.clicked) return;
+    const rect = getObjRect(obj, 14);
+    if (segmentHitsRect(lastSwipePoint || point, point, rect)) {
+      applyWordHit(obj, x, y);
+    }
+  });
+
+  lastSwipePoint = point;
+}
+
+function startSwipe(e) {
+  if (!running) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  e.preventDefault();
+  swipeActive = true;
+  swipePointerId = e.pointerId;
+  lastSwipePoint = null;
+  try { game.setPointerCapture(e.pointerId); } catch (_) {}
+  checkSwipeHits(e.clientX, e.clientY);
+}
+
+function moveSwipe(e) {
+  if (!running || !swipeActive) return;
+  if (swipePointerId !== null && e.pointerId !== swipePointerId) return;
+  e.preventDefault();
+  checkSwipeHits(e.clientX, e.clientY);
+}
+
+function endSwipe(e) {
+  if (swipePointerId !== null && e.pointerId !== swipePointerId) return;
+  swipeActive = false;
+  swipePointerId = null;
+  lastSwipePoint = null;
+}
+
+function spawnDecoyWord() {
+  if (!running) return;
+  if (activeWords.length >= maxActiveWords) return;
+
+  const nonRhymes = getCandidateWords(allWords.filter(w => !currentGroup.includes(w)));
+  const word = pick(nonRhymes);
+
+  const el = makeWordElement(word);
+  const size = getWordSize(el, word);
+  const pos = findOpenPosition(size.width, size.height);
+  if (!pos) return;
+
+  el.style.left = pos.x + "px";
+  el.style.top = pos.y + "px";
+
+  const obj = {
+    el,
+    word,
+    x: pos.x,
+    y: pos.y,
+    width: size.width,
+    height: size.height,
+    speed: fallSpeed * rand(0.88, 1.18),
+    isGood: false,
+    type: "word"
+  };
+
+  function hit(e) {
+    e.preventDefault();
+    const pt = eventPoint(e, obj);
+    applyWordHit(obj, pt.x, pt.y);
+  }
+
+  el.addEventListener("pointerdown", hit, { passive: false });
+
+  game.appendChild(el);
+  activeWords.push(obj);
+  resolveWordOverlaps();
+}
+
+function spawnBlastWord() {
+  if (!running) return;
+  if (activeWords.length >= maxActiveWords) return;
+
+  const word = pick(["BOOM", "BLAST", "SPARK", "DROP"]);
+  const el = makeWordElement(word);
+  el.classList.add("blast");
+  const size = getWordSize(el, word);
+  const pos = findOpenPosition(size.width, size.height);
+  if (!pos) return;
+
+  lastBlastSpawnTime = Date.now();
+  el.style.left = pos.x + "px";
+  el.style.top = pos.y + "px";
+
+  const obj = {
+    el,
+    word,
+    x: pos.x,
+    y: pos.y,
+    width: size.width,
+    height: size.height,
+    speed: fallSpeed * rand(0.76, 1.02),
+    isGood: false,
+    type: "blast"
+  };
+
+  function hit(e) {
+    e.preventDefault();
+    const pt = eventPoint(e, obj);
+    applyWordHit(obj, pt.x, pt.y);
+  }
+
+  el.addEventListener("pointerdown", hit, { passive: false });
+
+  game.appendChild(el);
+  activeWords.push(obj);
+  resolveWordOverlaps();
+}
+
+function spawnWord(forceRhyme = false) {
+  if (!running) return;
+  if (activeWords.length >= maxActiveWords) return;
+
+  const minRhymes = getMinimumActiveRhymes();
+  const activeRhymes = countActiveRhymes();
+  const tooLongWithoutRhyme = Date.now() - lastRhymeSpawnTime > 1800;
+
+  const shouldBeRhyme =
+    forceRhyme ||
+    activeRhymes < minRhymes ||
+    tooLongWithoutRhyme ||
+    Math.random() < rhymeChance;
+
+  let word;
+
+  if (shouldBeRhyme) {
+    const rhymes = getCandidateWords(currentGroup.filter(w => w !== targetWord), forceRhyme || level >= 9);
+    word = pick(rhymes);
+  } else {
+    const nonRhymes = getCandidateWords(allWords.filter(w => !currentGroup.includes(w)));
+    word = pick(nonRhymes);
+  }
+
+  const el = makeWordElement(word);
+  const size = getWordSize(el, word);
+  const pos = findOpenPosition(size.width, size.height);
+
+  // Do not force words into a crowded screen. Skipping is better than overlap.
+  if (!pos) return;
+
+  if (shouldBeRhyme) lastRhymeSpawnTime = Date.now();
+
+  el.style.left = pos.x + "px";
+  el.style.top = pos.y + "px";
+
+  const obj = {
+    el,
+    word,
+    x: pos.x,
+    y: pos.y,
+    width: size.width,
+    height: size.height,
+    speed: fallSpeed * rand(0.88, 1.18),
+    isGood: isRhyme(word),
+    type: "word"
+  };
+
+  function hit(e) {
+    e.preventDefault();
+    const pt = eventPoint(e, obj);
+    applyWordHit(obj, pt.x, pt.y);
+  }
+
+  el.addEventListener("pointerdown", hit, { passive: false });
+
+  game.appendChild(el);
+  activeWords.push(obj);
+  resolveWordOverlaps();
+}
+
+function ensureRhymesAvailable() {
+  if (!running) return;
+
+  const minRhymes = getMinimumActiveRhymes();
+  const activeRhymes = countActiveRhymes();
+
+  // Guarantee the player is never starved of rhymes.
+  if (activeRhymes < minRhymes) {
+    const needed = Math.min(minRhymes - activeRhymes, maxActiveWords - activeWords.length);
+    for (let i = 0; i < needed; i++) {
+      setTimeout(() => spawnWord(true), i * 180);
+    }
+    return;
+  }
+
+  // Even if enough are currently on screen, force a new rhyme if none has spawned recently.
+  const maxGap = level >= 6 ? 900 : level >= 3 ? 1200 : 1700;
+  if (Date.now() - lastRhymeSpawnTime > maxGap && activeWords.length < maxActiveWords) {
+    spawnWord(true);
+  }
+}
+
+function intervalSpawn() {
+  // Normal spawn still uses rhyme guarantee logic.
+  spawnWord(false);
+
+  const blastCooldown = level >= 8 ? 4200 : 6200;
+  const blastChance = level >= 9 ? 0.18 : 0.1;
+  if (
+    activeWords.length < maxActiveWords &&
+    Date.now() - lastBlastSpawnTime > blastCooldown &&
+    Math.random() < blastChance
+  ) {
+    setTimeout(() => spawnBlastWord(), 80);
+  }
+
+  // Add extra decoys without reducing rhyme pacing.
+  // This makes the screen busier, but the rhyme guarantee still runs separately.
+  const decoyChance = level >= 12 ? 0.86 : level >= 6 ? 0.78 : level >= 4 ? 0.62 : 0.38;
+  if (activeWords.length < maxActiveWords && Math.random() < decoyChance) {
+    setTimeout(() => spawnDecoyWord(), 120);
+  }
+
+  // Higher levels can occasionally add another decoy.
+  if (level >= 7 && activeWords.length < maxActiveWords - 1 && Math.random() < 0.28) {
+    setTimeout(() => spawnDecoyWord(), 260);
+  }
+}
+
+function clearWords() {
+  activeWords.forEach(obj => {
+    if (obj.el && obj.el.parentNode) obj.el.remove();
+  });
+  activeWords = [];
+}
+
+function updateClock() {
+  timeLeft -= 0.1;
+
+  if (timeLeft <= 0) {
+    timeLeft = 0;
+    updateTimeDisplay();
+    endGame();
+    return;
+  }
+
+  updateTimeDisplay();
+}
+
+function clearGameTimers() {
+  clearInterval(spawnTimer);
+  clearInterval(gameTimer);
+  clearInterval(difficultyTimer);
+  clearInterval(targetTimer);
+  clearInterval(forcedRhymeTimer);
+  cancelAnimationFrame(animationFrame);
+}
+
+function startGameTimers() {
+  clearGameTimers();
+  spawnTimer = setInterval(intervalSpawn, spawnRate);
+  gameTimer = setInterval(updateClock, 100);
+  difficultyTimer = setInterval(increaseDifficulty, 6500);
+  targetTimer = setInterval(() => newTarget(true), 18000);
+  forcedRhymeTimer = setInterval(ensureRhymesAvailable, 450);
+  animationFrame = requestAnimationFrame(animateWords);
+}
+
+function animateWords(timestamp) {
+  if (!running) return;
+
+  if (!lastFrameTime) lastFrameTime = timestamp;
+  const delta = Math.min(0.04, (timestamp - lastFrameTime) / 1000);
+  lastFrameTime = timestamp;
+
+  const missY = window.innerHeight - 44;
+
+  [...activeWords].forEach(obj => {
+    obj.y += obj.speed * delta;
+  });
+
+  // Final overlap guard: if two bubbles drift into each other because their
+  // speeds differ, push them apart before drawing the frame.
+  resolveWordOverlaps();
+
+  [...activeWords].forEach(obj => {
+    obj.el.style.left = obj.x + "px";
+    obj.el.style.top = obj.y + "px";
+
+    const bottom = obj.y + (obj.height || obj.el.offsetHeight);
+
+    if (bottom >= missY) {
+      if (obj.isGood) {
+        timeLeft = Math.max(0, timeLeft - 2.5);
+        updateTimeDisplay();
+        obj.el.classList.add("missedRhyme");
+        showFloat("MISSED RHYME -2.5s", obj.x + 45, missY - 20, false);
+      }
+      removeWord(obj, true);
+    }
+  });
+
+  animationFrame = requestAnimationFrame(animateWords);
+}
+
+function increaseDifficulty() {
+  if (!running) return;
+
+  level += 1;
+  levelEl.textContent = level;
+
+  const touch = isTouchDevice();
+  const spawnFloor = touch ? 430 : 360;
+  const speedCap = touch ? 178 : 212;
+  const spawnDrop = level < 6 ? 92 : level < 10 ? 72 : level < 15 ? 46 : 28;
+  const speedGain = level < 6 ? 10 : level < 10 ? 8 : level < 15 ? 5 : 3;
+  const activeGain = level < 5 ? 2 : level < 10 ? (touch ? 1 : 2) : 1;
+
+  spawnRate = Math.max(spawnFloor, spawnRate - spawnDrop);
+  fallSpeed = Math.min(speedCap, fallSpeed + speedGain);
+  maxActiveWords = Math.min(touch ? 14 : 24, maxActiveWords + activeGain);
+  rhymeChance = Math.min(0.7, rhymeChance + (level < 10 ? 0.01 : 0.006));
+
+  clearInterval(spawnTimer);
+  spawnTimer = setInterval(intervalSpawn, spawnRate);
+
+  // Immediate extra wave, kept measured so late levels feel progressive.
+  const burstCount = level >= 12 ? 5 : level >= 5 ? 4 : level >= 4 ? 3 : 2;
+  for (let i = 0; i < burstCount; i++) {
+    if (i < getMinimumActiveRhymes()) {
+      setTimeout(() => spawnWord(true), i * 120);
+    } else {
+      setTimeout(() => spawnDecoyWord(), i * 120);
+    }
+  }
+
+  // Level-up popup removed so it does not distract from the target word.
+}
+
+function startGame() {
+  score = 0;
+  timeLeft = 30;
+  baseTime = 30;
+  maxTime = 60;
+  level = 1;
+  spawnRate = isTouchDevice() ? 1050 : 950;
+  fallSpeed = isTouchDevice() ? 62 : 70;
+  rhymeChance = 0.58;
+  lastRhymeSpawnTime = Date.now();
+  maxActiveWords = isTouchDevice() ? 8 : 11;
+  correctCount = 0;
+  lastBlastSpawnTime = Date.now();
+  lastTargetChangeTime = 0;
+  running = true;
+  paused = false;
+  lastFrameTime = 0;
+  swipeActive = false;
+  swipePointerId = null;
+  lastSwipePoint = null;
+
+  scoreEl.textContent = "0";
+  levelEl.textContent = "1";
+  updateTimeDisplay();
+
+  startScreen.classList.add("hidden");
+  gameOverScreen.classList.add("hidden");
+  pauseScreen.classList.add("hidden");
+  pauseBtn.classList.remove("hidden");
+  game.classList.remove("paused");
+  clearWords();
+  newTarget(false);
+
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => spawnWord(i < 2), i * 260);
+  }
+
+  startGameTimers();
+}
+
+function endGame() {
+  running = false;
+  paused = false;
+  swipeActive = false;
+  swipePointerId = null;
+  lastSwipePoint = null;
+
+  clearGameTimers();
+
+  clearWords();
+
+  if (score > best) {
+    best = score;
+    localStorage.setItem("rhymeSurvivalBestFalling", best);
+  }
+
+  bestEl.textContent = best;
+  finalText.textContent = `Score: ${score} | Level: ${level} | Best: ${best}`;
+  pauseBtn.classList.add("hidden");
+  pauseScreen.classList.add("hidden");
+  game.classList.remove("paused");
+  gameOverScreen.classList.remove("hidden");
+}
+
+function pauseGame(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  if (!running || paused) return;
+
+  running = false;
+  paused = true;
+  swipeActive = false;
+  swipePointerId = null;
+  lastSwipePoint = null;
+  clearGameTimers();
+  game.classList.add("paused");
+  pauseScreen.classList.remove("hidden");
+}
+
+function resumeGame(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  if (!paused) return;
+
+  paused = false;
+  running = true;
+  lastFrameTime = 0;
+  pauseScreen.classList.add("hidden");
+  game.classList.remove("paused");
+  startGameTimers();
+}
+
+function restartFromPause(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  if (!paused && running) return;
+  paused = false;
+  running = false;
+  pauseScreen.classList.add("hidden");
+  game.classList.remove("paused");
+  startGame();
+}
+
+function quitToStart(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  running = false;
+  paused = false;
+  swipeActive = false;
+  swipePointerId = null;
+  lastSwipePoint = null;
+  clearGameTimers();
+  clearWords();
+  pauseScreen.classList.add("hidden");
+  gameOverScreen.classList.add("hidden");
+  pauseBtn.classList.add("hidden");
+  game.classList.remove("paused");
+  startScreen.classList.remove("hidden");
+}
+
+function safeStartGame(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  if (!running && !paused) {
+    try {
+      startGame();
+    } catch (err) {
+      alert("Game start error: " + (err && err.message ? err.message : err));
+      console.error(err);
+    }
+  }
+}
+
+function stopMenuEvent(e) {
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+function bindTap(el, handler) {
+  el.addEventListener("pointerdown", stopMenuEvent, { passive: false });
+  ["touchend", "pointerup", "mouseup", "click"].forEach(type => {
+    el.addEventListener(type, handler, { passive: false });
+  });
+}
+
+// iPhone/Safari can be weird with local HTML button clicks.
+// Listen to every common tap event so the game starts reliably.
+bindTap(startBtn, safeStartGame);
+bindTap(restartBtn, safeStartGame);
+bindTap(pauseBtn, pauseGame);
+bindTap(resumeBtn, resumeGame);
+bindTap(pauseRestartBtn, restartFromPause);
+bindTap(quitBtn, quitToStart);
+
+// Fallback: if the start screen is showing, tapping anywhere on the start modal starts the game.
+startScreen.addEventListener("touchend", (e) => {
+  if (!running && !startScreen.classList.contains("hidden")) safeStartGame(e);
+}, { passive: false });
+
+gameOverScreen.addEventListener("touchend", (e) => {
+  if (!running && !gameOverScreen.classList.contains("hidden")) safeStartGame(e);
+}, { passive: false });
+
+// Swipe/slash controls: hold your finger down and drag through words to select them.
+game.addEventListener("pointerdown", startSwipe, { passive: false });
+game.addEventListener("pointermove", moveSwipe, { passive: false });
+game.addEventListener("pointerup", endSwipe, { passive: false });
+game.addEventListener("pointercancel", endSwipe, { passive: false });
+game.addEventListener("lostpointercapture", endSwipe, { passive: false });
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Escape" || e.code === "KeyP") {
+    if (running) {
+      pauseGame(e);
+    } else if (paused) {
+      resumeGame(e);
+    }
+    return;
+  }
+
+  if ((e.code === "Space" || e.code === "Enter") && !running) {
+    if (paused) {
+      resumeGame(e);
+    } else {
+      safeStartGame(e);
+    }
+  }
+});
+</script>
+</body>
+</html>
